@@ -36,14 +36,20 @@ You can rebind these under Options → Controls → Key Binds.
 Created on first launch at `config/chatduel.properties`. Restart the game after editing it.
 
 ```properties
+enabled=true
 channel=ttvkerosene56
 command=duel %s
 cooldownSeconds=30
+keyAccept=Y
+keySkip=K
+keyAuto=U
 ```
 
+- `enabled`: set to `false` to disable the mod
 - `channel`: your Twitch channel name
 - `command`: the duel command without the `/`, where `%s` is the viewer's IGN
 - `cooldownSeconds`: minimum wait between auto duels
+- `keyAccept`, `keySkip`, `keyAuto`: keybinds as a key name (`Y`, `K`, `U`, `F6`, `SPACE`, `NONE`) or full Minecraft key (`key.keyboard.y`, `key.mouse.4`)
 
 ## Building
 

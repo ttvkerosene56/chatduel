@@ -29,15 +29,19 @@ public class ChatDuel implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Properties config = loadConfig();
+        if (!Boolean.parseBoolean(config.getProperty("enabled", "true").trim())) {
+            System.out.println("[ChatDuel] Mod is disabled in config/chatduel.properties.");
+            return;
+        }
         command = config.getProperty("command", command);
         try {
             cooldownMs = Long.parseLong(config.getProperty("cooldownSeconds", "30").trim()) * 1000;
         } catch (NumberFormatException ignored) { }
 
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("chatduel", "main"));
-        KeyMapping accept = key("accept", GLFW.GLFW_KEY_Y, category);
-        KeyMapping skip = key("skip", GLFW.GLFW_KEY_K, category);
-        KeyMapping toggle = key("auto", GLFW.GLFW_KEY_U, category);
+        KeyMapping accept = key("accept", GLFW.GLFW_KEY_Y, config.getProperty("keyAccept"), category);
+        KeyMapping skip = key("skip", GLFW.GLFW_KEY_K, config.getProperty("keySkip"), category);
+        KeyMapping toggle = key("auto", GLFW.GLFW_KEY_U, config.getProperty("keyAuto"), category);
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (accept.consumeClick()) sendNext(mc);
@@ -59,9 +63,41 @@ public class ChatDuel implements ClientModInitializer {
         thread.start();
     }
 
-    private static KeyMapping key(String name, int code, KeyMapping.Category category) {
-        return KeyBindingHelper.registerKeyBinding(
-            new KeyMapping("key.chatduel." + name, InputConstants.Type.KEYSYM, code, category));
+    private static KeyMapping key(String name, int fallbackCode, String configured, KeyMapping.Category category) {
+        InputConstants.Key parsed = parseKey(configured, fallbackCode);
+        KeyMapping mapping = KeyBindingHelper.registerKeyBinding(
+            new KeyMapping("key.chatduel." + name, parsed.getType(), parsed.getValue(), category));
+        if (configured != null && !configured.isBlank()) {
+            mapping.setKey(parsed);
+        }
+        return mapping;
+    }
+
+    private static InputConstants.Key parseKey(String raw, int fallbackCode) {
+        InputConstants.Key fallback = InputConstants.Type.KEYSYM.getOrCreate(fallbackCode);
+        if (raw == null || raw.isBlank()) return fallback;
+        String trimmed = raw.trim();
+        if (trimmed.equalsIgnoreCase("none") || trimmed.equalsIgnoreCase("unbound")) {
+            return InputConstants.UNKNOWN;
+        }
+        String keyName = trimmed.startsWith("key.") ? trimmed : "key.keyboard." + normalizeKeyToken(trimmed);
+        try {
+            return InputConstants.getKey(keyName);
+        } catch (IllegalArgumentException e) {
+            System.out.println("[ChatDuel] Invalid keybind '" + trimmed + "', using default.");
+            return fallback;
+        }
+    }
+
+    private static String normalizeKeyToken(String token) {
+        String lower = token.toLowerCase(Locale.ROOT).replace(' ', '.').replace('_', '.');
+        return switch (lower) {
+            case "esc" -> "escape";
+            case "ctrl" -> "left.control";
+            case "shift" -> "left.shift";
+            case "alt" -> "left.alt";
+            default -> lower;
+        };
     }
 
     private void add(String name) {
@@ -95,9 +131,28 @@ public class ChatDuel implements ClientModInitializer {
         Path file = FabricLoader.getInstance().getConfigDir().resolve("chatduel.properties");
         try {
             if (Files.notExists(file)) {
-                Files.writeString(file, "channel=ttvkerosene56\ncommand=duel %s\ncooldownSeconds=30\n");
+                Files.writeString(file,
+                    "enabled=true\n"
+                    + "channel=ttvkerosene56\n"
+                    + "command=duel %s\n"
+                    + "cooldownSeconds=30\n"
+                    + "# Keybinds: key name (Y, K, U, F6, SPACE, NONE) or Minecraft key (key.keyboard.y, key.mouse.4)\n"
+                    + "keyAccept=Y\n"
+                    + "keySkip=K\n"
+                    + "keyAuto=U\n");
             }
             try (Reader r = Files.newBufferedReader(file)) { p.load(r); }
+
+            StringBuilder missing = new StringBuilder();
+            if (!p.containsKey("enabled")) { p.setProperty("enabled", "true"); missing.append("enabled=true\n"); }
+            if (!p.containsKey("keyAccept")) { p.setProperty("keyAccept", "Y"); missing.append("keyAccept=Y\n"); }
+            if (!p.containsKey("keySkip")) { p.setProperty("keySkip", "K"); missing.append("keySkip=K\n"); }
+            if (!p.containsKey("keyAuto")) { p.setProperty("keyAuto", "U"); missing.append("keyAuto=U\n"); }
+            if (!missing.isEmpty()) {
+                String existing = Files.readString(file);
+                String prefix = existing.endsWith("\n") || existing.isEmpty() ? "" : "\n";
+                Files.writeString(file, existing + prefix + missing, StandardOpenOption.TRUNCATE_EXISTING);
+            }
         } catch (IOException e) {
             System.out.println("[ChatDuel] Config error: " + e.getMessage());
         }
