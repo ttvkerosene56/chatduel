@@ -3,7 +3,7 @@
   "id": "chatduel",
   "version": "${version}",
   "name": "Chat Duel",
-  "description": "Twitch viewers type !duel IGN to queue a duel.",
+  "description": "Twitch viewers type !duel IGN to queue a duel. Beat the streamer to write a law in the Law Book.",
   "authors": ["Kerosene"],
   "license": "CC0-1.0",
   "environment": "client",

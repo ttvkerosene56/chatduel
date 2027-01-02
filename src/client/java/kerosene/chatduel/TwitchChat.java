@@ -4,21 +4,26 @@ import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import java.util.regex.*;
 
 /** Reads Twitch chat anonymously (read-only, no login or token needed). */
 final class TwitchChat implements Runnable {
     // Only valid usernames get through, so chat can't sneak extra text into the command.
     private static final Pattern DUEL = Pattern.compile(
-        "PRIVMSG #\\S+ :!duel\\s+(\\.?[A-Za-z0-9_]{3,16})(?:\\s.*)?$", Pattern.CASE_INSENSITIVE);
+        "^:(\\w+)!\\S+ PRIVMSG #\\S+ :!duel\\s+(\\.?[A-Za-z0-9_]{3,16})(?:\\s.*)?$", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern LAW = Pattern.compile(
+        "^:(\\w+)!\\S+ PRIVMSG #\\S+ :!law\\s+(.+)$", Pattern.CASE_INSENSITIVE);
 
     private final String channel;
-    private final Consumer<String> onDuel;
+    private final BiConsumer<String, String> onDuel; // Twitch name, IGN
+    private final BiConsumer<String, String> onLaw;  // Twitch name, law text
 
-    TwitchChat(String channel, Consumer<String> onDuel) {
+    TwitchChat(String channel, BiConsumer<String, String> onDuel, BiConsumer<String, String> onLaw) {
         this.channel = channel.toLowerCase();
         this.onDuel = onDuel;
+        this.onLaw = onLaw;
     }
 
     @Override
@@ -38,7 +43,9 @@ final class TwitchChat implements Runnable {
                         continue;
                     }
                     Matcher m = DUEL.matcher(line);
-                    if (m.find()) onDuel.accept(m.group(1));
+                    if (m.find()) onDuel.accept(m.group(1), m.group(2));
+                    Matcher law = LAW.matcher(line);
+                    if (law.find()) onLaw.accept(law.group(1), law.group(2));
                 }
             } catch (IOException e) {
                 System.out.println("[ChatDuel] Twitch connection lost: " + e.getMessage());

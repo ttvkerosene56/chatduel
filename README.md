@@ -9,6 +9,20 @@ A client-side Fabric mod for Minecraft 1.21.11 that lets Twitch viewers queue up
 - Optional auto mode with a cooldown
 - No Twitch login or token needed
 
+## Law Book
+
+Beat the streamer and you write a law for the stream.
+
+1. After a duel request is sent, your next death counts as a loss and your opponent's death as a win. If the server doesn't really kill players, press **H** (won) or **J** (lost). Set `autoResult=false` to only use the keys.
+2. If you lost, that viewer types `!law no golden apples` in Twitch chat.
+3. The law stays on screen, and is saved in `config/chatduel-laws.txt`.
+
+There are at most 5 laws (a sixth replaces the oldest). `/laws veto <number>` removes any law. Winning 3 in a row earns a burn: `/laws burn <number>`. Streak and burns reset when the game restarts. Auto mode waits until there is a result; `/laws cancel` clears a duel that never happened.
+
+## Moving the overlay
+
+Type `/laws hud`, drag, then press Esc. You can also set `hudX` and `hudY` in `config/chatduel.properties` (restart after editing). Lunar Client's HUD editor is not supported.
+
 ## Requirements
 
 - Minecraft 1.21.11
@@ -28,6 +42,8 @@ A client-side Fabric mod for Minecraft 1.21.11 that lets Twitch viewers queue up
 | Y | Send the duel to the next viewer |
 | K | Skip the next viewer |
 | U | Toggle auto mode (off by default) |
+| H | Record that you won |
+| J | Record that you lost |
 
 You can rebind these under Options → Controls → Key Binds.
 
@@ -43,6 +59,11 @@ cooldownSeconds=30
 keyAccept=Y
 keySkip=K
 keyAuto=U
+keyWon=H
+keyLost=J
+hudX=4
+hudY=4
+autoResult=true
 ```
 
 - `enabled`: set to `false` to disable the mod
